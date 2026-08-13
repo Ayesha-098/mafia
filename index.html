@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blackout — Mafia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink: #101119;
+    --ink-2: #191b26;
+    --ink-3: #21232f;
+    --line: #333648;
+    --parchment: #ECE4D0;
+    --parchment-dim: #b9b2a0;
+    --amber: #E8A33D;
+    --amber-dim: #a97b32;
+    --blood: #b23a32;
+    --blood-bright: #d6544a;
+    --moss: #7a9c72;
+    --slate: #8a8fa3;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 18% -10%, rgba(232,163,61,0.10), transparent 45%),
+      radial-gradient(circle at 90% 10%, rgba(178,58,50,0.10), transparent 40%),
+      var(--ink);
+    color:var(--parchment);
+    font-family:'Inter',sans-serif;
+    min-height:100%;
+    padding:28px 16px 60px;
+  }
+  .wrap{max-width:640px;margin:0 auto;}
+  h1,h2,h3{font-family:'Spectral',serif;margin:0;letter-spacing:0.2px;}
+  .brand{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:28px;}
+  .brand svg{flex:none;}
+  .brand h1{font-size:28px;font-weight:700;color:var(--parchment);}
+  .brand .tag{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:2.5px;color:var(--amber);text-transform:uppercase;}
+  .card{
+    background:var(--ink-2);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:24px;
+    margin-bottom:16px;
+    position:relative;
+  }
+  .card::before{
+    content:'';position:absolute;top:0;left:24px;right:24px;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(232,163,61,0.35),transparent);
+  }
+  label{display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:var(--slate);margin-bottom:8px;}
+  input[type=text]{
+    width:100%;background:var(--ink);border:1px solid var(--line);border-radius:8px;
+    color:var(--parchment);padding:12px 14px;font-size:16px;font-family:'Inter',sans-serif;
+    outline:none;transition:border-color .15s;
+  }
+  input[type=text]:focus{border-color:var(--amber);}
+  input[type=text].code-input{font-family:'IBM Plex Mono',monospace;letter-spacing:6px;text-transform:uppercase;text-align:center;font-size:20px;}
+  button{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:14px;border-radius:8px;border:none;
+    padding:12px 18px;cursor:pointer;transition:transform .08s ease, filter .15s;
+  }
+  button:active{transform:scale(0.98);}
+  button:disabled{opacity:0.4;cursor:not-allowed;}
+  .btn-primary{background:var(--amber);color:#1a1305;}
+  .btn-primary:hover:not(:disabled){filter:brightness(1.08);}
+  .btn-danger{background:var(--blood);color:#fff0ee;}
+  .btn-danger:hover:not(:disabled){filter:brightness(1.1);}
+  .btn-ghost{background:transparent;color:var(--parchment-dim);border:1px solid var(--line);}
+  .btn-ghost:hover:not(:disabled){border-color:var(--amber-dim);color:var(--parchment);}
+  .btn-block{width:100%;}
+  .row{display:flex;gap:10px;}
+  .center{text-align:center;}
+  .muted{color:var(--slate);font-size:14px;line-height:1.5;}
+  .err{color:var(--blood-bright);font-size:13px;margin-top:8px;min-height:16px;}
+  .code-tab{
+    font-family:'IBM Plex Mono',monospace;font-size:34px;font-weight:600;letter-spacing:10px;
+    text-align:center;color:var(--amber);background:var(--ink);
+    border:1px dashed var(--amber-dim);border-radius:10px;padding:16px 10px;margin-bottom:6px;
+    position:relative;
+  }
+  .code-tab::after{
+    content:'ROOM CODE';position:absolute;top:-9px;left:50%;transform:translateX(-50%);
+    background:var(--ink-2);padding:0 8px;font-size:10px;letter-spacing:2px;color:var(--slate);
+  }
+  .player-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;}
+  .player-row{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    background:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px 14px;
+  }
+  .player-row.dead{opacity:0.42;text-decoration:line-through;}
+  .player-name{font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;}
+  .crown{color:var(--amber);font-size:13px;}
+  .pill{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;padding:3px 9px;border-radius:99px;
+    text-transform:uppercase;letter-spacing:1px;font-weight:600;
+  }
+  .pill.you{background:rgba(232,163,61,0.15);color:var(--amber);}
+  .pill.mafia{background:rgba(178,58,50,0.18);color:var(--blood-bright);}
+  .pill.doctor{background:rgba(122,156,114,0.18);color:var(--moss);}
+  .pill.detective{background:rgba(138,143,163,0.2);color:#c7cadb;}
+  .pill.villager{background:rgba(138,143,163,0.12);color:var(--slate);}
+  .phase-banner{
+    text-align:center;padding:18px;border-radius:12px;margin-bottom:16px;
+  }
+  .phase-banner.night{background:linear-gradient(180deg,rgba(33,35,47,0.9),rgba(16,17,25,0.9));border:1px solid var(--line);}
+  .phase-banner.day{background:linear-gradient(180deg,rgba(232,163,61,0.10),rgba(16,17,25,0.4));border:1px solid var(--amber-dim);}
+  .phase-banner .ph-label{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--amber);text-transform:uppercase;margin-bottom:6px;}
+  .phase-banner h2{font-size:22px;}
+  .role-card{
+    border-radius:12px;padding:18px;margin-bottom:16px;border:1px solid var(--line);
+    background:linear-gradient(160deg,var(--ink-3),var(--ink-2));
+  }
+  .role-card .rc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .role-card .rc-role{font-family:'Spectral',serif;font-size:24px;font-weight:700;}
+  .role-card.mafia .rc-role{color:var(--blood-bright);}
+  .role-card.doctor .rc-role{color:var(--moss);}
+  .role-card.detective .rc-role{color:#c7cadb;}
+  .role-card.villager .rc-role{color:var(--amber);}
+  .target-grid{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
+  .target-btn{
+    display:flex;justify-content:space-between;align-items:center;width:100%;
+    background:var(--ink);border:1px solid var(--line);color:var(--parchment);
+    padding:11px 14px;border-radius:9px;font-size:15px;font-weight:600;text-align:left;cursor:pointer;
+  }
+  .target-btn:hover:not(:disabled){border-color:var(--amber-dim);}
+  .target-btn.selected{border-color:var(--amber);background:rgba(232,163,61,0.08);}
+  .target-btn .vc{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--slate);}
+  .status-line{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--slate);margin-top:10px;letter-spacing:0.4px;}
+  .log{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;margin:12px 0;padding-right:4px;}
+  .log-item{font-size:13.5px;line-height:1.5;padding:8px 12px;border-radius:8px;background:var(--ink);border-left:3px solid var(--line);}
+  .log-item.death{border-left-color:var(--blood);}
+  .log-item.save{border-left-color:var(--moss);}
+  .log-item.system{border-left-color:var(--amber-dim);color:var(--slate);}
+  .chat{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;margin:10px 0;padding-right:4px;}
+  .chat-msg{font-size:13.5px;padding:6px 0;border-bottom:1px solid var(--line);}
+  .chat-msg b{color:var(--amber);}
+  .divider{height:1px;background:var(--line);margin:18px 0;}
+  .spinner{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--amber);border-radius:50%;animation:spin .7s linear infinite;display:inline-block;vertical-align:middle;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .moon{display:block;margin:0 auto 6px;}
+  .winner-banner{text-align:center;padding:30px 20px;}
+  .winner-banner h2{font-size:32px;margin-bottom:6px;}
+  .winner-banner.mafia h2{color:var(--blood-bright);}
+  .winner-banner.town h2{color:var(--amber);}
+  .footer-note{text-align:center;font-size:11.5px;color:var(--slate);margin-top:26px;line-height:1.6;}
+  .announcer{
+    text-align:center;padding:14px 18px;border-radius:10px;margin-bottom:16px;
+    background:rgba(232,163,61,0.08);border:1px solid var(--amber-dim);
+  }
+  .announcer .ann-tag{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--amber);text-transform:uppercase;margin-bottom:5px;}
+  .announcer .ann-text{font-family:'Spectral',serif;font-size:17px;font-weight:600;color:var(--parchment);}
+  .blackout-card{
+    background:radial-gradient(circle at 50% 20%, #16171f, #0a0a0f 75%);
+    border:1px solid var(--line);border-radius:14px;padding:34px 22px;margin-bottom:16px;text-align:center;
+  }
+  .blackout-card .bo-icon{font-size:38px;margin-bottom:10px;opacity:0.85;}
+  .blackout-card .bo-text{font-family:'Spectral',serif;font-size:17px;color:var(--parchment-dim);margin-bottom:4px;}
+  .blackout-card .bo-sub{font-size:12.5px;color:var(--slate);}
+  .awake-tag{
+    display:inline-flex;align-items:center;gap:6px;font-family:'IBM Plex Mono',monospace;font-size:11px;
+    letter-spacing:1px;color:var(--amber);text-transform:uppercase;background:rgba(232,163,61,0.1);
+    border:1px solid var(--amber-dim);border-radius:99px;padding:4px 12px;margin-bottom:12px;
+  }
+  .seat-chart{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px;}
+  .seat{
+    display:flex;flex-direction:column;align-items:center;gap:4px;width:66px;
+    padding:8px 4px;border-radius:9px;background:var(--ink);border:1px solid var(--line);
+  }
+  .seat.seat-empty{opacity:0.35;}
+  .seat-icon{font-size:18px;}
+  .seat-name{font-size:10px;color:var(--slate);text-align:center;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60px;}
+  .timer-badge{
+    font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:600;color:var(--amber);
+    text-align:center;letter-spacing:2px;margin:6px 0 2px;
+  }
+  .toast{
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+    background:var(--ink-3);border:1px solid var(--amber-dim);color:var(--parchment);
+    padding:10px 18px;border-radius:99px;font-size:13px;font-weight:600;z-index:50;
+    box-shadow:0 8px 24px rgba(0,0,0,0.4);
+  }
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px;}
+  .eyelid-overlay{position:fixed;inset:0;z-index:200;pointer-events:none;}
+  .eyelid{position:absolute;left:0;right:0;height:52%;background:#050509;transform:scaleY(0);}
+  .eyelid.top{top:0;transform-origin:top;}
+  .eyelid.bottom{bottom:0;transform-origin:bottom;}
+  .eyelid-overlay.blinking .eyelid{animation:eyelidBlink var(--dur,650ms) cubic-bezier(.76,0,.24,1);}
+  @keyframes eyelidBlink{
+    0%{transform:scaleY(0);}
+    48%{transform:scaleY(1);}
+    52%{transform:scaleY(1);}
+    100%{transform:scaleY(0);}
+  }
+</style>
+</head>
+<body>
+<div class="eyelid-overlay" id="eyelidOverlay">
+  <div class="eyelid top"></div>
+  <div class="eyelid bottom"></div>
+</div>
+<div class="wrap">
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M12 2C9 2 7 4.5 7 8c0 2.2 1 3.6 2 4.5-3 .8-5 3.5-5 7v1h16v-1c0-3.5-2-6.2-5-7 1-.9 2-2.3 2-4.5 0-3.5-2-6-5-6z" fill="#E8A33D" opacity="0.9"/><circle cx="9.3" cy="8" r="1" fill="#101119"/><circle cx="14.7" cy="8" r="1" fill="#101119"/></svg>
+    <div><h1>Blackout</h1><div class="tag">a mafia party game</div></div>
+  </div>
+  <div id="app"></div>
+  <div class="footer-note" id="footnote"></div>
+</div>
+<script>
+/* ---------------- state ---------------- */
+const myId = 'p_' + Math.random().toString(36).slice(2,10);
+let myName = '';
+let roomCode = '';
+let poll = null;
+let toastTimer = null;
+let localSel = null; // currently selected target (before submit) for night/day actions
+
+let cache = { state:null, nightVotesMafia:{}, nightSave:null, nightCheck:null, nightResult:null, dayVotes:{}, dayResult:null, chat:[] };
+const DAY_DISCUSS_MS = 5*60*1000;
+const NIGHT_TURN_TIMEOUT_MS = 25*1000;
+const DAY_VOTE_TIMEOUT_MS = 45*1000;
+let lastSeenSubphase = null;
+
+const KP = c => `mafia:${c}`;
+
+async function sGet(key, shared=true){
+  try{
+    const r = await window.storage.get(key, shared);
+    if(!r || r.value===undefined || r.value===null) return null;
+    if(typeof r.value !== 'string') return r.value;
+    try{ return JSON.parse(r.value); }catch(e){ return r.value; }
+  }catch(e){ return null; }
+}
+async function sSet(key, value, shared=true){
+  const payload = typeof value === 'string' ? value : JSON.stringify(value);
+  for(let attempt=1; attempt<=2; attempt++){
+    try{
+      const r = await window.storage.set(key, payload, shared);
+      if(r) return r;
+      throw new Error('empty response');
+    }catch(e){
+      console.error(`storage set failed (attempt ${attempt})`, key, e);
+      if(attempt===2){
+        toast('Connection hiccup — retrying automatically…');
+        return null;
+      }
+      await new Promise(res=>setTimeout(res, 500));
+    }
+  }
+}
+async function sList(prefix, shared=true){
+  try{ const r = await window.storage.list(prefix, shared); return r ? r.keys : []; }catch(e){ return []; }
+}
+
+function genCode(){
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let c=''; for(let i=0;i<4;i++) c+=letters[Math.floor(Math.random()*letters.length)];
+  return c;
+}
+
+function toast(msg){
+  const el = document.getElementById('app');
+  let t = document.querySelector('.toast');
+  if(t) t.remove();
+  t = document.createElement('div'); t.className='toast'; t.textContent=msg;
+  document.body.appendChild(t);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.remove(), 2600);
+}
+
+/* ---------------- role logic ---------------- */
+function assignRoles(players){
+  const n = players.length;
+  const mafiaCount = Math.max(1, Math.floor(n/3));
+  const doctorCount = 1;
+  const detectiveCount = n>=6 ? 1 : 0;
+  const shuffled = [...players].sort(()=>Math.random()-0.5);
+  const roles = {};
+  let idx=0;
+  for(let i=0;i<mafiaCount && idx<shuffled.length;i++,idx++) roles[shuffled[idx].id]='mafia';
+  for(let i=0;i<doctorCount && idx<shuffled.length;i++,idx++) roles[shuffled[idx].id]='doctor';
+  for(let i=0;i<detectiveCount && idx<shuffled.length;i++,idx++) roles[shuffled[idx].id]='detective';
+  for(;idx<shuffled.length;idx++) roles[shuffled[idx].id]='villager';
+  return roles;
+}
+
+function checkWin(players, roles){
+  const alive = players.filter(p=>p.alive);
+  const mafiaAlive = alive.filter(p=>roles[p.id]==='mafia').length;
+  const townAlive = alive.length - mafiaAlive;
+  if(mafiaAlive===0) return 'town';
+  if(townAlive<=mafiaAlive+1) return 'mafia';
+  return null;
+}
+
+/* ---------------- night sequencing (the "theater") ---------------- */
+// Order of turns each night, skipping roles with no living member.
+function nightRoleOrder(state){
+  const order = [];
+  ['mafia','doctor','detective'].forEach(role=>{
+    if(state.players.some(p=>p.alive && state.roles[p.id]===role)) order.push(role);
+  });
+  return order;
+}
+function nextSubphase(current, order){
+  if(current==='ready') return 'ready';
+  if(order.includes(current)) return current+'-done';
+  if(current.endsWith('-done')){
+    const role = current.slice(0,-5);
+    const idx = order.indexOf(role);
+    return order[idx+1] || 'ready';
+  }
+  return order[0] || 'ready';
+}
+async function getSubphase(){
+  return (await sGet(KP(roomCode)+`:n${cache.state.nightNum}:subphase`)) || 'mafia';
+}
+async function setSubphase(v){
+  await sSet(KP(roomCode)+`:n${cache.state.nightNum}:subphase`, v);
+  await sSet(KP(roomCode)+`:n${cache.state.nightNum}:subphaseAt`, Date.now());
+}
+
+/* ---------------- storage ops ---------------- */
+async function loadState(){
+  const fresh = await sGet(KP(roomCode)+':state');
+  if(fresh) cache.state = fresh;
+  return cache.state;
+}
+async function saveState(state){
+  cache.state = state;
+  await sSet(KP(roomCode)+':state', state);
+}
+
+async function createRoom(name){
+  myName = name;
+  roomCode = genCode();
+  const state = {
+    phase:'lobby', hostId:myId, nightNum:0, dayNum:0,
+    players:[{id:myId,name,alive:true}],
+    roles:{}, log:[], createdAt: Date.now()
+  };
+  await saveState(state);
+  startPolling();
+}
+
+async function joinRoom(name, code){
+  myName = name;
+  code = code.trim().toUpperCase();
+  const key = KP(code)+':state';
+  const state = await sGet(key);
+  if(!state) return {ok:false, err:'No room found with that code.'};
+  if(state.phase!=='lobby') return {ok:false, err:'That game already started.'};
+  if(state.players.find(p=>p.name.toLowerCase()===name.toLowerCase())) return {ok:false, err:'That name is taken in this room.'};
+  state.players.push({id:myId,name,alive:true});
+  roomCode = code;
+  await saveState(state);
+  startPolling();
+  return {ok:true};
+}
+
+async function startGame(){
+  const state = cache.state;
+  if(state.players.length<2) return;
+  state.roles = assignRoles(state.players);
+  state.phase='night'; state.nightNum=1; state.dayNum=0;
+  state.log.push({type:'system', text:`Night 1 falls over the town. ${state.players.length} residents remain.`});
+  await saveState(state);
+  const order = nightRoleOrder(state);
+  await setSubphase(order[0] || 'ready');
+}
+
+async function checkMafiaComplete(){
+  await loadNightActions();
+  const aliveMafiaIds = cache.state.players.filter(p=>p.alive && cache.state.roles[p.id]==='mafia').map(p=>p.id);
+  return aliveMafiaIds.length>0 && aliveMafiaIds.every(id=>cache.nightVotesMafia[id]);
+}
+
+async function submitMafiaVote(targetId){
+  await sSet(KP(roomCode)+`:n${cache.state.nightNum}:mvote:${myId}`, targetId);
+  if(await checkMafiaComplete()) await setSubphase('mafia-done');
+}
+async function submitDoctorSave(targetId){
+  await sSet(KP(roomCode)+`:n${cache.state.nightNum}:dsave`, targetId);
+  await setSubphase('doctor-done');
+}
+async function submitDetectiveCheck(targetId){
+  await sSet(KP(roomCode)+`:n${cache.state.nightNum}:dcheck`, targetId);
+  await setSubphase('detective-done');
+}
+
+async function loadNightActions(){
+  const n = cache.state.nightNum;
+  const mKeys = await sList(KP(roomCode)+`:n${n}:mvote:`);
+  const votes = {};
+  for(const k of mKeys){ const v = await sGet(k); if(v) votes[k.split(':').pop()] = v; }
+  cache.nightVotesMafia = votes;
+  cache.nightSave = await sGet(KP(roomCode)+`:n${n}:dsave`);
+  cache.nightCheck = await sGet(KP(roomCode)+`:n${n}:dcheck`);
+  cache.nightResult = await sGet(KP(roomCode)+`:n${n}:result`);
+}
+
+async function resolveNight(){
+  const state = cache.state;
+  const n = state.nightNum;
+  await loadNightActions();
+  const voteVals = Object.values(cache.nightVotesMafia);
+  let target=null;
+  if(voteVals.length){
+    const counts={}; voteVals.forEach(t=>{counts[t]=(counts[t]||0)+1;});
+    let max=0,cands=[];
+    Object.entries(counts).forEach(([id,c])=>{ if(c>max){max=c;cands=[id];} else if(c===max)cands.push(id); });
+    target = cands[Math.floor(Math.random()*cands.length)];
+  }
+  const saved = target && cache.nightSave && cache.nightSave===target;
+  const killedId = saved ? null : target;
+  const checkedId = cache.nightCheck;
+  const checkedIsMafia = checkedId ? state.roles[checkedId]==='mafia' : null;
+  const result = {killedId, savedWorked:!!saved, checkedId, checkedIsMafia};
+  await sSet(KP(roomCode)+`:n${n}:result`, result);
+
+  if(killedId){
+    const p = state.players.find(x=>x.id===killedId);
+    if(p) p.alive=false;
+    state.log.push({type:'death', text:`${p?p.name:'Someone'} was found dead this morning. They were the ${state.roles[killedId]}.`});
+  } else if(target){
+    state.log.push({type:'save', text:`Someone was attacked in the night but survived until morning.`});
+  } else {
+    state.log.push({type:'system', text:`The town wakes to find everyone still breathing.`});
+  }
+  const winner = checkWin(state.players, state.roles);
+  if(winner){
+    state.phase='ended'; state.winner=winner;
+  } else {
+    state.phase='day-discuss'; state.dayNum+=1;
+    state.dayDiscussEndsAt = Date.now() + DAY_DISCUSS_MS;
+  }
+  await saveState(state);
+}
+
+async function goToVote(){
+  const state = cache.state;
+  state.phase='day-vote';
+  state.dayVoteStartAt = Date.now();
+  await saveState(state);
+}
+
+async function submitDayVote(targetId){
+  await sSet(KP(roomCode)+`:d${cache.state.dayNum}:vote:${myId}`, targetId);
+}
+
+async function loadDayVotes(){
+  const d = cache.state.dayNum;
+  const keys = await sList(KP(roomCode)+`:d${d}:vote:`);
+  const votes = {};
+  for(const k of keys){ const v = await sGet(k); if(v) votes[k.split(':').pop()] = v; }
+  cache.dayVotes = votes;
+}
+
+async function resolveDay(){
+  const state = cache.state;
+  await loadDayVotes();
+  const counts={};
+  Object.values(cache.dayVotes).forEach(t=>{ if(t && t!=='skip') counts[t]=(counts[t]||0)+1; });
+  let max=0,cands=[];
+  Object.entries(counts).forEach(([id,c])=>{ if(c>max){max=c;cands=[id];} else if(c===max)cands.push(id); });
+  let eliminatedId = null;
+  if(cands.length===1) eliminatedId = cands[0];
+  if(eliminatedId){
+    const p = state.players.find(x=>x.id===eliminatedId);
+    if(p) p.alive=false;
+    state.log.push({type:'death', text:`The town voted out ${p?p.name:'someone'}. They were the ${state.roles[eliminatedId]}.`});
+  } else {
+    state.log.push({type:'system', text:`No majority — no one was eliminated today.`});
+  }
+  const winner = checkWin(state.players, state.roles);
+  if(winner){
+    state.phase='ended'; state.winner=winner;
+  } else {
+    state.phase='night'; state.nightNum+=1;
+    state.log.push({type:'system', text:`Night ${state.nightNum} falls over the town.`});
+  }
+  await saveState(state);
+  if(!winner){
+    const order = nightRoleOrder(state);
+    await setSubphase(order[0] || 'ready');
+  }
+}
+
+/* ---------------- polling ---------------- */
+function startPolling(){
+  stopPolling();
+  refresh();
+  poll = setInterval(refresh, 2500);
+}
+function stopPolling(){ if(poll){ clearInterval(poll); poll=null; } }
+
+async function refresh(){
+  const prevPhase = cache.state ? cache.state.phase : null;
+  await loadState();
+  if(!cache.state) return;
+  const isHost = cache.state.hostId===myId;
+  if(cache.state.phase==='night'){
+    await loadNightActions();
+    const fresh = await getSubphase();
+    cache.nightSubPhase = fresh;
+    if(isHost){
+      if(fresh.endsWith('-done')){
+        if(lastSeenSubphase===fresh){
+          const order = nightRoleOrder(cache.state);
+          const next = nextSubphase(fresh, order);
+          await setSubphase(next);
+          cache.nightSubPhase = next;
+        }
+      } else if(fresh==='ready'){
+        await resolveNight();
+        lastSeenSubphase = null;
+        return refresh();
+      } else {
+        // a live turn (mafia/doctor/detective) — if it's been open too long
+        // (e.g. a bot holds that role and can never act), force it forward.
+        const subAt = await sGet(KP(roomCode)+`:n${cache.state.nightNum}:subphaseAt`);
+        if(subAt && Date.now()-subAt > NIGHT_TURN_TIMEOUT_MS){
+          await setSubphase(fresh+'-done');
+          cache.nightSubPhase = fresh+'-done';
+        }
+      }
+    }
+    lastSeenSubphase = cache.nightSubPhase;
+  } else {
+    lastSeenSubphase = null;
+  }
+  if(cache.state.phase==='day-vote'){
+    await loadDayVotes();
+    if(isHost){
+      const aliveCount = cache.state.players.filter(p=>p.alive).length;
+      const votedCount = Object.keys(cache.dayVotes).length;
+      const timedOut = cache.state.dayVoteStartAt && (Date.now()-cache.state.dayVoteStartAt > DAY_VOTE_TIMEOUT_MS);
+      if((votedCount>=aliveCount && aliveCount>0) || (timedOut && votedCount>0)){
+        await resolveDay();
+        return refresh();
+      }
+    }
+  }
+  if(cache.state.phase==='day-discuss'){
+    cache.lastNightResult = await sGet(KP(roomCode)+`:n${cache.state.nightNum}:result`);
+    if(isHost && cache.state.dayDiscussEndsAt && Date.now()>=cache.state.dayDiscussEndsAt){
+      await goToVote();
+    }
+  }
+  if(prevPhase && prevPhase!==cache.state.phase) localSel=null;
+  render();
+}
+
+/* ---------------- rendering ---------------- */
+const app = document.getElementById('app');
+const footnote = document.getElementById('footnote');
+
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+let lastRenderedPhase = null;
+let lastRenderedSub = null;
+function triggerBlink(dur=650){
+  const overlay = document.getElementById('eyelidOverlay');
+  if(!overlay) return;
+  overlay.style.setProperty('--dur', dur+'ms');
+  overlay.classList.remove('blinking');
+  void overlay.offsetWidth;
+  overlay.classList.add('blinking');
+  setTimeout(()=>overlay.classList.remove('blinking'), dur+80);
+}
+
+function render(){
+  if(cache.state === null || cache.state.phase !== 'day-discuss') clearDayTick();
+  if(!cache.state){ renderLanding(); footnote.textContent=''; return; }
+  const _ph = cache.state.phase;
+  const _sub = _ph==='night' ? (cache.nightSubPhase || 'mafia') : null;
+  if(_ph==='night'){
+    if(lastRenderedPhase!=='night') triggerBlink(700);
+    else if(_sub!==lastRenderedSub) triggerBlink(450);
+  } else if(lastRenderedPhase==='night'){
+    triggerBlink(700);
+  }
+  lastRenderedPhase = _ph;
+  lastRenderedSub = _sub;
+  const st = cache.state;
+  footnote.textContent = `Room ${roomCode} · ${st.players.length} player${st.players.length===1?'':'s'} · playing as ${myName}`;
+  if(st.phase==='lobby') return renderLobby();
+  if(st.phase==='night') return renderNight();
+  if(st.phase==='day-discuss') return renderDayDiscuss();
+  if(st.phase==='day-vote') return renderDayVote();
+  if(st.phase==='ended') return renderEnded();
+}
+
+function renderLanding(){
+  app.innerHTML = `
+    <div class="card">
+      <label for="nameInput">Your name</label>
+      <input type="text" id="nameInput" maxlength="18" placeholder="e.g. Ilyas">
+      <div class="divider"></div>
+      <div class="row">
+        <button class="btn-primary btn-block" id="btnCreate">Create room</button>
+        <button class="btn-ghost btn-block" id="btnShowJoin">Join room</button>
+      </div>
+      <div id="joinBox" style="display:none;margin-top:14px;">
+        <label for="codeInput">Room code</label>
+        <input type="text" id="codeInput" maxlength="4" class="code-input" placeholder="XXXX">
+        <button class="btn-primary btn-block" id="btnJoin" style="margin-top:10px;">Join</button>
+      </div>
+      <div class="err" id="errMsg"></div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:15px;color:var(--slate);margin-bottom:8px;">How it works</h3>
+      <p class="muted">One person creates a room and shares the 4-letter code. Everyone else joins on their own phone or laptop using that code. You need <b style="color:var(--parchment)">at least 5 players</b> to start. Each night the Mafia secretly picks a victim, the Doctor can save someone, and the Detective can investigate — then the town votes someone out by day. Last team standing wins.</p>
+    </div>
+  `;
+  document.getElementById('btnShowJoin').onclick = ()=>{ document.getElementById('joinBox').style.display='block'; };
+  document.getElementById('btnCreate').onclick = async ()=>{
+    const name = document.getElementById('nameInput').value.trim();
+    if(!name){ document.getElementById('errMsg').textContent='Enter your name first.'; return; }
+    await createRoom(name);
+  };
+  document.getElementById('btnJoin').onclick = async ()=>{
+    const name = document.getElementById('nameInput').value.trim();
+    const code = document.getElementById('codeInput').value.trim();
+    if(!name){ document.getElementById('errMsg').textContent='Enter your name first.'; return; }
+    if(code.length!==4){ document.getElementById('errMsg').textContent='Room codes are 4 letters.'; return; }
+    const r = await joinRoom(name, code);
+    if(!r.ok) document.getElementById('errMsg').textContent = r.err;
+  };
+}
+
+function renderLobby(){
+  const st = cache.state;
+  const isHost = st.hostId===myId;
+  const need = Math.max(0, 2-st.players.length);
+  app.innerHTML = `
+    <div class="card center">
+      <div class="code-tab">${roomCode}</div>
+      <p class="muted" style="margin-top:10px;">Share this code — everyone joins from their own phone.</p>
+    </div>
+    <div class="card">
+      <label>Players (${st.players.length})</label>
+      <ul class="player-list" id="pList"></ul>
+      <div class="status-line" id="needLine">${need>0 ? `Need ${need} more player${need===1?'':'s'} to start (min 2).` : 'Ready to start.'}</div>
+      ${isHost ? `<button class="btn-primary btn-block" id="btnStart" style="margin-top:14px;" ${st.players.length<2?'disabled':''}>Start game</button>`
+               : `<p class="muted" style="margin-top:14px;">Waiting for the host to start the game…</p>`}
+    </div>
+  `;
+  const pList = document.getElementById('pList');
+  st.players.forEach(p=>{
+    const li = document.createElement('li'); li.className='player-row';
+    li.innerHTML = `<span class="player-name">${p.id===st.hostId?'<span class="crown">&#9733;</span>':''}${esc(p.name)}</span>${p.id===myId?'<span class="pill you">you</span>':''}`;
+    pList.appendChild(li);
+  });
+  if(isHost){
+    document.getElementById('btnStart').onclick = async ()=>{ await startGame(); await refresh(); };
+  }
+}
+
+function roleLabel(r){ return r? r.charAt(0).toUpperCase()+r.slice(1) : ''; }
+
+function announcerText(sub){
+  const map = {
+    'mafia':'Mafia — open your eyes.',
+    'mafia-done':'Mafia — close your eyes.',
+    'doctor':'Doctor — open your eyes.',
+    'doctor-done':'Doctor — close your eyes.',
+    'detective':'Detective — open your eyes.',
+    'detective-done':'Detective — close your eyes.',
+    'ready':'Everyone… wake up.'
+  };
+  return map[sub] || 'The town settles in for the night.';
+}
+
+function renderSeatChart(players){
+  return `<div class="seat-chart">${players.map(p=>`
+    <div class="seat ${p.alive?'':'seat-empty'}">
+      <div class="seat-icon">${p.alive ? '&#128564;' : '&#128128;'}</div>
+      <div class="seat-name">${esc(p.name)}</div>
+    </div>`).join('')}</div>`;
+}
+
+function renderNight(){
+  const st = cache.state;
+  const me = st.players.find(p=>p.id===myId);
+  const myRole = st.roles[myId];
+  const isHost = st.hostId===myId;
+  const alivePlayers = st.players.filter(p=>p.alive);
+  const iAmDead = !me.alive;
+  const sub = cache.nightSubPhase || 'mafia';
+  const isMyTurn = !iAmDead && (sub===myRole);
+
+  let html = `
+    <div class="phase-banner night">
+      <svg class="moon" width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="#E8A33D" opacity="0.9"/></svg>
+      <div class="ph-label">Night ${st.nightNum}</div>
+      <h2>Complete blackout</h2>
+    </div>
+    <div class="announcer">
+      <div class="ann-tag">&#127908; Narrator</div>
+      <div class="ann-text">${announcerText(sub)}</div>
+    </div>
+  `;
+
+  if(isMyTurn){
+    html += `<div class="awake-tag">&#128065; Your eyes are open</div>`;
+    html += `<div class="role-card ${myRole}">
+      <div class="rc-top"><span class="rc-role">${roleLabel(myRole)}</span><span class="pill ${myRole}">${roleLabel(myRole)}</span></div>
+      ${roleDescription(myRole)}
+    </div>`;
+
+    if(myRole==='mafia'){
+      const teammates = st.players.filter(p=>st.roles[p.id]==='mafia' && p.id!==myId);
+      if(teammates.length){
+        html += `<div class="card"><label>Your fellow mafia</label><p class="muted">${teammates.map(t=>esc(t.name)+(t.alive?'':' (dead)')).join(', ')}</p></div>`;
+      }
+      const myVote = cache.nightVotesMafia[myId];
+      html += `<div class="card"><label>Choose tonight's target</label><div class="target-grid" id="tGrid"></div>
+        <div class="status-line">${myVote ? 'Vote locked in. You can still change it.' : 'Waiting on your vote…'}</div></div>`;
+      setTimeout(()=>{
+        const grid = document.getElementById('tGrid');
+        alivePlayers.filter(p=>st.roles[p.id]!=='mafia').forEach(p=>{
+          const b = document.createElement('button'); b.className='target-btn'+(myVote===p.id?' selected':'');
+          b.innerHTML = `<span>${esc(p.name)}</span>`;
+          b.onclick = ()=>{
+            cache.nightVotesMafia[myId] = p.id;
+            render();
+            submitMafiaVote(p.id);
+          };
+          grid.appendChild(b);
+        });
+      },0);
+    } else if(myRole==='doctor'){
+      const mySave = cache.nightSave;
+      html += `<div class="card"><label>Choose someone to protect</label><div class="target-grid" id="tGrid"></div>
+        <div class="status-line">${mySave ? 'Protection locked in. You can still change it.' : 'Waiting on your choice…'}</div></div>`;
+      setTimeout(()=>{
+        const grid = document.getElementById('tGrid');
+        alivePlayers.forEach(p=>{
+          const b = document.createElement('button'); b.className='target-btn'+(mySave===p.id?' selected':'');
+          b.innerHTML = `<span>${esc(p.name)}${p.id===myId?' (you)':''}</span>`;
+          b.onclick = ()=>{
+            cache.nightSave = p.id;
+            render();
+            submitDoctorSave(p.id);
+          };
+          grid.appendChild(b);
+        });
+      },0);
+    } else if(myRole==='detective'){
+      const myCheck = cache.nightCheck;
+      html += `<div class="card"><label>Investigate someone</label><div class="target-grid" id="tGrid"></div>
+        <div class="status-line">${myCheck ? 'Investigation locked in. You can still change it.' : 'Choose who to look into…'}</div></div>`;
+      setTimeout(()=>{
+        const grid = document.getElementById('tGrid');
+        alivePlayers.filter(p=>p.id!==myId).forEach(p=>{
+          const b = document.createElement('button'); b.className='target-btn'+(myCheck===p.id?' selected':'');
+          b.innerHTML = `<span>${esc(p.name)}</span>`;
+          b.onclick = ()=>{
+            cache.nightCheck = p.id;
+            render();
+            submitDetectiveCheck(p.id);
+          };
+          grid.appendChild(b);
+        });
+      },0);
+      const prevResult = cache.nightResult;
+      if(prevResult && prevResult.checkedId===myCheck){
+        const p = st.players.find(x=>x.id===prevResult.checkedId);
+        html += `<div class="card"><p class="muted">Last check: <b style="color:var(--parchment)">${esc(p?p.name:'')}</b> is ${prevResult.checkedIsMafia?'<span style="color:var(--blood-bright)">Mafia</span>':'<span style="color:var(--moss)">not Mafia</span>'}.</p></div>`;
+      }
+    }
+  } else {
+    const icon = iAmDead ? '&#128128;' : (sub==='ready' ? '&#127749;' : '&#128564;');
+    const text = iAmDead ? "You're out of the game. Watch in silence." : (sub==='ready' ? 'Dawn is breaking…' : 'Eyes closed.');
+    html += `<div class="blackout-card">
+      <div class="bo-icon">${icon}</div>
+      <div class="bo-text">${text}</div>
+      <div class="bo-sub">${iAmDead ? 'Your role was '+roleLabel(myRole)+'.' : (sub==='ready' ? "The results are coming…" : "You'll know when it's your turn.")}</div>
+      ${renderSeatChart(st.players)}
+    </div>`;
+  }
+
+  app.innerHTML = html;
+}
+
+function roleDescription(role){
+  const d = {
+    mafia:'Each night, work with your fellow mafia to choose a victim. Blend in during the day.',
+    doctor:'Each night, choose one person to protect from the mafia\'s attack. You may protect yourself.',
+    detective:'Each night, investigate one player to learn if they are Mafia.',
+    villager:'You have no special power. Use the day\'s discussion to find the Mafia and vote them out.'
+  };
+  return `<p class="muted">${d[role]||''}</p>`;
+}
+
+let dayTickInterval = null;
+function clearDayTick(){ if(dayTickInterval){ clearInterval(dayTickInterval); dayTickInterval=null; } }
+
+function fmtClock(ms){
+  const s = Math.max(0, Math.ceil(ms/1000));
+  const m = Math.floor(s/60);
+  const r = s%60;
+  return `${m}:${r<10?'0':''}${r}`;
+}
+
+function renderDayDiscuss(){
+  clearDayTick();
+  const st = cache.state;
+  const myRole = st.roles[myId];
+  const lastEvent = [...st.log].reverse().find(l=>l.type==='death'||l.type==='save'||l.type==='system');
+  const result = cache.lastNightResult;
+
+  let html = `
+    <div class="phase-banner day">
+      <div class="ph-label">Day ${st.dayNum}</div>
+      <h2>The town wakes</h2>
+    </div>
+    <div class="announcer">
+      <div class="ann-tag">&#127908; Narrator</div>
+      <div class="ann-text">${lastEvent ? esc(lastEvent.text) : 'The town gathers in the square.'}</div>
+    </div>
+  `;
+
+  if(myRole==='doctor' && result){
+    const outcomeText = result.savedWorked
+      ? "Your patient made it through the night. Your save worked."
+      : (result.killedId ? "The mafia struck someone else — your save wasn't needed, or missed the target." : "No one was attacked last night.");
+    html += `<div class="role-card doctor">
+      <div class="rc-top"><span class="rc-role">Doctor's report</span><span class="pill doctor">Private</span></div>
+      <p class="muted">${outcomeText}</p>
+    </div>`;
+  }
+  if(myRole==='detective' && result && result.checkedId){
+    const p = st.players.find(x=>x.id===result.checkedId);
+    html += `<div class="role-card detective">
+      <div class="rc-top"><span class="rc-role">Detective's report</span><span class="pill detective">Private</span></div>
+      <p class="muted">You investigated <b style="color:var(--parchment)">${esc(p?p.name:'someone')}</b> — they are ${result.checkedIsMafia ? '<span style="color:var(--blood-bright);font-weight:700;">Mafia</span>' : '<span style="color:var(--moss);font-weight:700;">not Mafia</span>'}.</p>
+    </div>`;
+  }
+
+  html += `
+    <div class="card">
+      <label>What's happened so far</label>
+      <div class="log" id="logBox"></div>
+    </div>
+    <div class="card center">
+      <label>Discuss in person — voting opens in</label>
+      <div class="timer-badge" id="countdown">5:00</div>
+      <p class="muted" style="margin-top:4px;">Talk it out with the room. Voting opens automatically when the timer hits zero.</p>
+    </div>
+  `;
+  app.innerHTML = html;
+  const logBox = document.getElementById('logBox');
+  [...st.log].slice(-10).reverse().forEach(l=>{
+    const d = document.createElement('div'); d.className='log-item '+l.type; d.textContent=l.text;
+    logBox.appendChild(d);
+  });
+  const endsAt = st.dayDiscussEndsAt || (Date.now()+DAY_DISCUSS_MS);
+  const cdEl = document.getElementById('countdown');
+  dayTickInterval = setInterval(()=>{
+    const remaining = endsAt - Date.now();
+    if(cdEl) cdEl.textContent = fmtClock(remaining);
+    if(remaining<=0) clearDayTick();
+  }, 1000);
+  if(cdEl) cdEl.textContent = fmtClock(endsAt-Date.now());
+}
+
+function renderDayVote(){
+  const st = cache.state;
+  const isHost = st.hostId===myId;
+  const me = st.players.find(p=>p.id===myId);
+  const alivePlayers = st.players.filter(p=>p.alive);
+  const myVote = cache.dayVotes[myId];
+  const counts = {};
+  Object.values(cache.dayVotes).forEach(t=>{ if(t && t!=='skip') counts[t]=(counts[t]||0)+1; });
+
+  let html = `
+    <div class="phase-banner day">
+      <div class="ph-label">Day ${st.dayNum} · Vote</div>
+      <h2>Who do you accuse?</h2>
+    </div>
+  `;
+  if(!me.alive){
+    html += `<div class="card"><p class="muted">You're out of the game, but you can watch the vote unfold.</p></div>`;
+  } else {
+    html += `<div class="card"><label>Cast your vote</label><div class="target-grid" id="tGrid"></div></div>`;
+  }
+  html += `<div class="card"><label>Live tally</label><div class="target-grid" id="tally"></div>
+    <div class="status-line">${Object.keys(cache.dayVotes).length}/${alivePlayers.length} votes in — resolves automatically once everyone's in.</div></div>`;
+
+  app.innerHTML = html;
+
+  if(me.alive){
+    const grid = document.getElementById('tGrid');
+    alivePlayers.filter(p=>p.id!==myId).forEach(p=>{
+      const b = document.createElement('button'); b.className='target-btn'+(myVote===p.id?' selected':'');
+      b.innerHTML = `<span>${esc(p.name)}</span>`;
+      b.onclick = ()=>{
+        cache.dayVotes[myId] = p.id;
+        render();
+        submitDayVote(p.id);
+      };
+      grid.appendChild(b);
+    });
+    const skipBtn = document.createElement('button'); skipBtn.className='target-btn'+(myVote==='skip'?' selected':'');
+    skipBtn.innerHTML = `<span>Skip / abstain</span>`;
+    skipBtn.onclick = ()=>{
+      cache.dayVotes[myId] = 'skip';
+      render();
+      submitDayVote('skip');
+    };
+    grid.appendChild(skipBtn);
+  }
+  const tally = document.getElementById('tally');
+  if(Object.keys(counts).length===0){
+    tally.innerHTML = `<p class="muted">No votes yet.</p>`;
+  } else {
+    alivePlayers.forEach(p=>{
+      if(counts[p.id]){
+        const row = document.createElement('div'); row.className='target-btn';
+        row.innerHTML = `<span>${esc(p.name)}</span><span class="vc">${counts[p.id]} vote${counts[p.id]===1?'':'s'}</span>`;
+        tally.appendChild(row);
+      }
+    });
+  }
+}
+
+function renderEnded(){
+  const st = cache.state;
+  const isHost = st.hostId===myId;
+  const winnerLabel = st.winner==='mafia' ? 'The Mafia wins' : 'The Town wins';
+  let html = `
+    <div class="winner-banner ${st.winner} card">
+      <h2>${winnerLabel}</h2>
+      <p class="muted">Game over — here's who was who.</p>
+    </div>
+    <div class="card"><label>Full reveal</label><ul class="player-list" id="pList"></ul></div>
+    ${isHost ? `<button class="btn-primary btn-block" id="btnAgain">Play again (same room)</button>` : `<p class="muted center">Waiting for the host to start a new round…</p>`}
+  `;
+  app.innerHTML = html;
+  const pList = document.getElementById('pList');
+  st.players.forEach(p=>{
+    const li = document.createElement('li'); li.className='player-row'+(p.alive?'':' dead');
+    li.innerHTML = `<span class="player-name">${esc(p.name)}${p.id===myId?' <span class="pill you">you</span>':''}</span><span class="pill ${st.roles[p.id]}">${roleLabel(st.roles[p.id])}</span>`;
+    pList.appendChild(li);
+  });
+  if(isHost){
+    document.getElementById('btnAgain').onclick = async ()=>{
+      const state = cache.state;
+      state.phase='lobby'; state.roles={}; state.nightNum=0; state.dayNum=0; state.winner=null;
+      state.players.forEach(p=>p.alive=true);
+      state.log = [];
+      await saveState(state);
+      await refresh();
+    };
+  }
+}
+
+render();
+</script>
+</body>
+</html>
